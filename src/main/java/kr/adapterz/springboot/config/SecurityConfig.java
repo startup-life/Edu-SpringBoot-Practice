@@ -1,6 +1,7 @@
 package kr.adapterz.springboot.config;
 
 import kr.adapterz.springboot.auth.JwtAuthenticationFilter;
+import kr.adapterz.springboot.filter.GlobalRateLimitFilter;
 import kr.adapterz.springboot.response.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -81,6 +82,11 @@ public class SecurityConfig {
                 .addFilterBefore(
                         jwtAuthenticationFilter,
                         UsernamePasswordAuthenticationFilter.class
+                )
+                // 인증 정보를 바탕으로 Rate Limit 필터 실행
+                .addFilterAfter(
+                    new GlobalRateLimitFilter(objectMapper), // ObjectMapper 전달 (아래 설명 참조)
+                    JwtAuthenticationFilter.class
                 );
         return http.build();
     }
