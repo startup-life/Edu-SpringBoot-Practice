@@ -6,6 +6,8 @@ import kr.adapterz.springboot.dto.PostResponseDto;
 import kr.adapterz.springboot.response.ApiResponse;
 import kr.adapterz.springboot.service.PostService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -16,32 +18,39 @@ public class PostController {
     private final PostService postService;
 
     @PostMapping("/users/{userId}")
-    public ApiResponse<PostResponseDto> createPost(
+    public ResponseEntity<ApiResponse<PostResponseDto>> createPost(
             @PathVariable Long userId,
             @Valid @RequestBody PostRequestDto request
     ) {
         PostResponseDto result = postService.createPost(userId, request);
-        return ApiResponse.of("POST_CREATED", result);
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(ApiResponse.of("POST_CREATED", result));
     }
 
     @GetMapping("/{postId}")
-    public ApiResponse<PostResponseDto> getPost(@PathVariable Long postId) {
+    public ResponseEntity<ApiResponse<PostResponseDto>> getPost(@PathVariable Long postId) {
         PostResponseDto result = postService.getPost(postId);
-        return ApiResponse.of("POST_RETRIEVED", result);
+        return ResponseEntity.ok(
+                ApiResponse.of("POST_RETRIEVED", result));
     }
 
     @PutMapping("/{postId}")
-    public ApiResponse<PostResponseDto> updatePost(
+    public ResponseEntity<ApiResponse<PostResponseDto>> updatePost(
             @PathVariable Long postId,
             @Valid @RequestBody PostRequestDto request
     ) {
         PostResponseDto result = postService.updatePost(postId, request);
-        return ApiResponse.of("POST_UPDATED", result);
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(ApiResponse.of("POST_UPDATED", result));
     }
 
     @DeleteMapping("/{postId}")
-    public ApiResponse<Void> deletePost(@PathVariable Long postId) {
+    public ResponseEntity<ApiResponse<Void>> deletePost(@PathVariable Long postId) {
         postService.deletePost(postId);
-        return ApiResponse.of("POST_DELETED", null);
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body(ApiResponse.of("POST_DELETED", null));
     }
 }
