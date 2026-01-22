@@ -4,6 +4,9 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Entity
 @Getter
 @RequiredArgsConstructor
@@ -16,6 +19,9 @@ public class User {
     private String email;
     private String password;
     private String nickname;
+
+    @OneToMany(mappedBy = "author")
+    List<Post> posts = new ArrayList<>();
 
     public User(String email, String password, String nickname) {
         this.email = email;
