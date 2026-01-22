@@ -1,11 +1,9 @@
 package kr.adapterz.springboot.service;
 
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 import kr.adapterz.springboot.dto.UserRequestDto;
 import kr.adapterz.springboot.dto.UserResponseDto;
 import kr.adapterz.springboot.entity.User;
+import kr.adapterz.springboot.exception.NotFoundException;
 import kr.adapterz.springboot.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -33,17 +31,14 @@ public class UserService {
     @Transactional(readOnly = true)
     public UserResponseDto getUser(Long userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new NotFoundException("USER_NOT_FOUND"));
         return new UserResponseDto(user);
     }
 
     @Transactional
-    public UserResponseDto updateNickname(
-            @Positive Long userId,
-            @Valid UserRequestDto request
-    ) {
+    public UserResponseDto updateNickname(Long userId, UserRequestDto request) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new NotFoundException("USER_NOT_FOUND"));
         user.changeNickname(request.getNickname());
         return new UserResponseDto(user);
     }
