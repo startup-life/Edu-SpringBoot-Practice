@@ -34,6 +34,8 @@ public class SecurityConfig {
     private static final String[] PUBLIC_ENDPOINTS = {
             "/users/login",
             "/users/token/refresh",
+            "/users/me/profile-image",
+            "/public/**"
     };
 
     @Bean

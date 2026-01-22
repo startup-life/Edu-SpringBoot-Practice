@@ -2,19 +2,23 @@ package kr.adapterz.springboot.service;
 
 import kr.adapterz.springboot.auth.JwtProvider;
 import kr.adapterz.springboot.dto.*;
+import kr.adapterz.springboot.entity.File;
 import kr.adapterz.springboot.entity.RefreshToken;
 import kr.adapterz.springboot.entity.User;
 import kr.adapterz.springboot.exception.AuthorizedException;
 import kr.adapterz.springboot.exception.NotFoundException;
-import kr.adapterz.springboot.repository.RefreshTokenRepository;
-import kr.adapterz.springboot.repository.UserRepository;
+import kr.adapterz.springboot.repository.*;
+import kr.adapterz.springboot.util.FileUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 @Service
 @Validated
@@ -22,19 +26,27 @@ import java.time.LocalDateTime;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final UserQueryRepository userQueryRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final FileRepository fileRepository;
     private final JwtProvider jwtProvider;
     private final PasswordEncoder passwordEncoder;
 
+    // 회원가입
     @Transactional
-    public UserResponseDto createUser(UserRequestDto request) {
+    public SignupResponse createUser(SignupRequest signupRequest) {
+
+        File profileImage = resolveProfileImage(signupRequest.getProfileImageUrl());
+
         User user = new User(
-                request.getEmail(),
-                passwordEncoder.encode(request.getPassword()),
-                request.getNickname()
+                signupRequest.getEmail(),
+                passwordEncoder.encode(signupRequest.getPassword()),
+                signupRequest.getNickname(),
+                profileImage
         );
+
         User savedUser = userRepository.save(user);
-        return new UserResponseDto(savedUser);
+        return SignupResponse.of(savedUser.getId());
     }
 
     // 로그인
@@ -109,22 +121,81 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public UserResponseDto getUser(Long userId) {
-        User user = userRepository.findById(userId)
+    public UserInfoResponse getUser(Long userId) {
+        User user = userQueryRepository.findByIdWithProfileImage(userId)
                 .orElseThrow(() -> new NotFoundException("USER_NOT_FOUND"));
-        return new UserResponseDto(user);
+        return UserInfoResponse.from(user);
     }
 
     @Transactional
-    public UserResponseDto updateNickname(Long userId, UserRequestDto request) {
-        User user = userRepository.findById(userId)
+    public void updateNickname(Long userId, UpdateUserRequest updateUserRequest) {
+        User user = userQueryRepository.findByIdWithProfileImage(userId)
                 .orElseThrow(() -> new NotFoundException("USER_NOT_FOUND"));
-        user.changeNickname(request.getNickname());
-        return new UserResponseDto(user);
+
+        user.changeNickname(updateUserRequest.getNickname());
+        applyProfileImage(user, updateUserRequest.getProfileImageUrl());
     }
 
     @Transactional
     public void deleteUser(Long userId) {
         userRepository.deleteById(userId);
+    }
+
+    // ========== Private Methods ==========
+    private File resolveProfileImage(String profileImageUrl) {
+        if (profileImageUrl == null || profileImageUrl.isBlank()) {
+            return null;
+        }
+
+        // 1. 전체 URL에서 도메인을 떼고 상대 경로만 추출
+        String relativePath = extractPathFromUrl(profileImageUrl);
+
+        // 2. 추출된 상대 경로로 DB 조회
+        return fileRepository.findByFilePath(relativePath)
+                .orElseThrow(() -> new NotFoundException("PROFILE_IMAGE_NOT_FOUND"));
+    }
+
+    // URL에서 도메인을 제외한 경로(Path)만 추출하는 헬퍼 메서드
+    private String extractPathFromUrl(String url) {
+        try {
+            // URI 파싱을 통해 path 부분만 가져옴
+            URI uri = new URI(url);
+            String path = uri.getPath();
+
+            // 혹시 path가 null이면(잘못된 URL 등) 원본 반환
+            return path != null ? path : url;
+
+        } catch (URISyntaxException e) {
+            // URL 형식이 아니라면(이미 상대경로이거나 잘못된 문자열) 그냥 원본 반환
+            return url;
+        }
+    }
+
+    // 프로필 이미지 적용
+    private void applyProfileImage(User user, String requestedPath) {
+        // 1. null 이면 제거
+        if (requestedPath == null) {
+            user.updateProfileImage(null);
+            return;
+        }
+
+        // 프론트에서 온 전체 URL(http://...)을 DB용 상대 경로(/public/...)로 변환
+        String relativePath = FileUtil.extractPathFromUrl(requestedPath);
+
+        // 2. 현재 경로와 비교 (불필요한 갱신 방지)
+        String currentPath = Optional.ofNullable(user.getProfileImage())
+                .map(File::getFilePath)
+                .orElse(null);
+
+        // 둘 다 상대 경로인 상태에서 비교해야 정확함
+        if (relativePath.equals(currentPath)) {
+            return;
+        }
+
+        // 3. 파일 조회 (상대 경로로 조회)
+        File newProfileImage = fileRepository.findByFilePath(relativePath)
+                .orElseThrow(() -> new NotFoundException("PROFILE_IMAGE_NOT_FOUND"));
+
+        user.updateProfileImage(newProfileImage);
     }
 }

@@ -6,7 +6,6 @@ import kr.adapterz.springboot.dto.*;
 import kr.adapterz.springboot.response.ApiResponse;
 import kr.adapterz.springboot.service.UserService;
 import lombok.RequiredArgsConstructor;
-import org.apache.coyote.Response;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
@@ -22,13 +21,12 @@ public class UserController {
     private final UserService userService;
 
     @PostMapping
-    public ResponseEntity<ApiResponse<UserResponseDto>> createUser(
-            @Valid @RequestBody UserRequestDto request
+    public ResponseEntity<ApiResponse<SignupResponse>> createUser(
+            @Valid @RequestBody SignupRequest signupRequest
     ) {
-        UserResponseDto result = userService.createUser(request);
+        SignupResponse result = userService.createUser(signupRequest);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .header("Location", "/users" + result.getId())
                 .body(ApiResponse.of("USER_CREATED", result));
     }
 
@@ -84,24 +82,24 @@ public class UserController {
     }
 
     @GetMapping("/me")
-    public ResponseEntity<ApiResponse<UserResponseDto>> getUser(
+    public ResponseEntity<ApiResponse<UserInfoResponse>> getUser(
             @AuthenticationPrincipal Long userId
     ) {
-        UserResponseDto result = userService.getUser(userId);
+        UserInfoResponse result = userService.getUser(userId);
         return ResponseEntity.ok(
                 ApiResponse.of("USER_RETRIEVED", result)
         );
     }
 
     @PutMapping("/me")
-    public ResponseEntity<ApiResponse<UserResponseDto>> updateNickname(
+    public ResponseEntity<ApiResponse<Void>> updateNickname(
             @AuthenticationPrincipal Long userId,
-            @Valid @RequestBody UserRequestDto request
+            @Valid @RequestBody UpdateUserRequest updateUserRequest
     ) {
-        UserResponseDto result = userService.updateNickname(userId, request);
+        userService.updateNickname(userId, updateUserRequest);
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(ApiResponse.of("NICKNAME_UPDATED", result));
+                .body(ApiResponse.of("NICKNAME_UPDATED", null));
     }
 
     @DeleteMapping("/me")
