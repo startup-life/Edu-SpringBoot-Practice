@@ -3,6 +3,7 @@ package kr.adapterz.springboot.controller;
 import jakarta.validation.Valid;
 import kr.adapterz.springboot.dto.UserRequestDto;
 import kr.adapterz.springboot.dto.UserResponseDto;
+import kr.adapterz.springboot.response.ApiResponse;
 import kr.adapterz.springboot.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -15,27 +16,31 @@ public class UserController {
     private final UserService userService;
 
     @PostMapping
-    public UserResponseDto createUser(
+    public ApiResponse<UserResponseDto> createUser(
             @Valid @RequestBody UserRequestDto request
     ) {
-        return userService.createUser(request);
+        UserResponseDto result = userService.createUser(request);
+        return ApiResponse.of("USER_CREATED", result);
     }
 
     @GetMapping("/{userId}")
-    public UserResponseDto getUser(@PathVariable Long userId) {
-        return userService.getUser(userId);
+    public ApiResponse<UserResponseDto> getUser(@PathVariable Long userId) {
+        UserResponseDto result = userService.getUser(userId);
+        return ApiResponse.of("USER_RETRIEVED", result);
     }
 
     @PutMapping("/{userId}")
-    public UserResponseDto updateNickname(
+    public ApiResponse<UserResponseDto> updateNickname(
             @PathVariable Long userId,
             @Valid @RequestBody UserRequestDto request
     ) {
-        return userService.updateNickname(userId, request);
+        UserResponseDto result = userService.updateNickname(userId, request);
+        return ApiResponse.of("NICKNAME_UPDATED", result);
     }
 
     @DeleteMapping("/{userId}")
-    public void deleteUser(@PathVariable Long userId) {
+    public ApiResponse<Void> deleteUser(@PathVariable Long userId) {
         userService.deleteUser(userId);
+        return ApiResponse.of("USER_DELETED", null);
     }
 }

@@ -3,6 +3,7 @@ package kr.adapterz.springboot.controller;
 import jakarta.validation.Valid;
 import kr.adapterz.springboot.dto.PostRequestDto;
 import kr.adapterz.springboot.dto.PostResponseDto;
+import kr.adapterz.springboot.response.ApiResponse;
 import kr.adapterz.springboot.service.PostService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -15,28 +16,32 @@ public class PostController {
     private final PostService postService;
 
     @PostMapping("/users/{userId}")
-    public PostResponseDto createPost(
+    public ApiResponse<PostResponseDto> createPost(
             @PathVariable Long userId,
             @Valid @RequestBody PostRequestDto request
     ) {
-        return postService.createPost(userId, request);
+        PostResponseDto result = postService.createPost(userId, request);
+        return ApiResponse.of("POST_CREATED", result);
     }
 
     @GetMapping("/{postId}")
-    public PostResponseDto getPost(@PathVariable Long postId) {
-        return postService.getPost(postId);
+    public ApiResponse<PostResponseDto> getPost(@PathVariable Long postId) {
+        PostResponseDto result = postService.getPost(postId);
+        return ApiResponse.of("POST_RETRIEVED", result);
     }
 
     @PutMapping("/{postId}")
-    public PostResponseDto updatePost(
+    public ApiResponse<PostResponseDto> updatePost(
             @PathVariable Long postId,
             @Valid @RequestBody PostRequestDto request
     ) {
-        return postService.updatePost(postId, request);
+        PostResponseDto result = postService.updatePost(postId, request);
+        return ApiResponse.of("POST_UPDATED", result);
     }
 
     @DeleteMapping("/{postId}")
-    public void deletePost(@PathVariable Long postId) {
+    public ApiResponse<Void> deletePost(@PathVariable Long postId) {
         postService.deletePost(postId);
+        return ApiResponse.of("POST_DELETED", null);
     }
 }
