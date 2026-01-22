@@ -11,6 +11,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -82,17 +83,19 @@ public class UserController {
                 .body(ApiResponse.of("TOKEN_REFRESH_SUCCESS", result.getToken()));
     }
 
-    @GetMapping("/{userId}")
-    public ResponseEntity<ApiResponse<UserResponseDto>> getUser(@PathVariable Long userId) {
+    @GetMapping("/me")
+    public ResponseEntity<ApiResponse<UserResponseDto>> getUser(
+            @AuthenticationPrincipal Long userId
+    ) {
         UserResponseDto result = userService.getUser(userId);
         return ResponseEntity.ok(
                 ApiResponse.of("USER_RETRIEVED", result)
         );
     }
 
-    @PutMapping("/{userId}")
+    @PutMapping("/me")
     public ResponseEntity<ApiResponse<UserResponseDto>> updateNickname(
-            @PathVariable Long userId,
+            @AuthenticationPrincipal Long userId,
             @Valid @RequestBody UserRequestDto request
     ) {
         UserResponseDto result = userService.updateNickname(userId, request);
@@ -101,8 +104,10 @@ public class UserController {
                 .body(ApiResponse.of("NICKNAME_UPDATED", result));
     }
 
-    @DeleteMapping("/{userId}")
-    public ResponseEntity<ApiResponse<Void>> deleteUser(@PathVariable Long userId) {
+    @DeleteMapping("/me")
+    public ResponseEntity<ApiResponse<Void>> deleteUser(
+            @AuthenticationPrincipal Long userId
+    ) {
         userService.deleteUser(userId);
         return ResponseEntity
                 .status(HttpStatus.OK)

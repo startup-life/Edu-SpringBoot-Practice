@@ -8,6 +8,7 @@ import kr.adapterz.springboot.service.PostService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -17,9 +18,9 @@ public class PostController {
 
     private final PostService postService;
 
-    @PostMapping("/users/{userId}")
+    @PostMapping()
     public ResponseEntity<ApiResponse<PostResponseDto>> createPost(
-            @PathVariable Long userId,
+            @AuthenticationPrincipal Long userId,
             @Valid @RequestBody PostRequestDto request
     ) {
         PostResponseDto result = postService.createPost(userId, request);
